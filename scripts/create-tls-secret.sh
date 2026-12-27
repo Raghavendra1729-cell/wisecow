@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Makes a self-signed certificate for wisecow.local and saves it as a k8s secret.
 set -e
 
 openssl req -x509 -nodes -newkey rsa:2048 -days 365 \

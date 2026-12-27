@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Checks CPU, memory, disk and process count on a Linux system.
-# Prints an alert and writes it to a log file if a limit is crossed.
-# Usage: ./system_health.sh
-# Limits can be changed, for example: CPU_LIMIT=50 ./system_health.sh
 
 CPU_LIMIT=${CPU_LIMIT:-80}
 MEM_LIMIT=${MEM_LIMIT:-80}
@@ -12,7 +8,6 @@ LOG_FILE=${LOG_FILE:-system_health.log}
 
 alerts=0
 
-# prints "total idle" from the first line of /proc/stat
 cpu_times() {
     awk '/^cpu / {print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6}' /proc/stat
 }
@@ -27,7 +22,6 @@ check() {
     fi
 }
 
-# CPU usage is the difference between two readings taken 1 second apart
 read -r total1 idle1 <<< "$(cpu_times)"
 sleep 1
 read -r total2 idle2 <<< "$(cpu_times)"

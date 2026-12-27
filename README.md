@@ -1,39 +1,31 @@
 # Wisecow on Kubernetes
 
-Wisecow is a small web server written in bash. Every time you open it, a cow tells you a random quote.
-In this project I put it in a Docker image, deployed it on Kubernetes with HTTPS, and added a GitHub Actions pipeline.
+Wisecow is a tiny web server written in bash. Each time you open the page, a cow gives you a random quote.
 
-The app (`wisecow.sh`) is from https://github.com/nyrahul/wisecow. I did not change it.
+I put it in a Docker image, deployed it on Kubernetes with HTTPS, and set up GitHub Actions to build and deploy it on every push. The app itself is from https://github.com/nyrahul/wisecow and I left `wisecow.sh` as it was.
 
-## Files
-
-- `Dockerfile` - builds the image
-- `k8s/` - deployment, service and ingress
-- `scripts/create-tls-secret.sh` - makes a self-signed certificate and saves it as a Kubernetes secret
-- `.github/workflows/ci-cd.yaml` - the pipeline
-- `scripts/system_health.sh` and `scripts/app_health.py` - problem statement 2
-
-## Run with Docker
+## Run it with Docker
 
 ```
 docker build -t wisecow .
 docker run --rm -p 4499:4499 wisecow
 ```
 
-Open http://localhost:4499
+Then open http://localhost:4499
 
-## Run on Kubernetes (minikube)
+## Run it on Kubernetes
+
+I used minikube.
 
 ```
 minikube start --addons=ingress
 ./scripts/create-tls-secret.sh
 kubectl apply -f k8s/
-kubectl get pods
 ```
 
-If the ingress gives a webhook error, it is still starting. Wait a few seconds and run `kubectl apply -f k8s/` again.
+If the last command gives a webhook error, the ingress is still starting. Wait a few seconds and run it again.
 
-To open it over HTTPS on Mac, keep this running in one terminal:
+To open it over HTTPS, keep this running:
 
 ```
 kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8443:443
@@ -45,33 +37,28 @@ and in another terminal:
 curl --cacert tls.crt --resolve wisecow.local:8443:127.0.0.1 https://wisecow.local:8443/
 ```
 
-The browser shows a warning because the certificate is self-signed. A real domain would need a certificate from something like Let's Encrypt.
+The certificate is self-signed, so a browser will show a warning.
 
-## CI/CD
+## Pipeline
 
-On every push to `main`:
+When I push to `main`, GitHub Actions builds the image and pushes it to GitHub Container Registry. If that works, it deploys the new image and checks that the page opens over HTTPS.
 
-1. `build` builds the image and pushes it to GitHub Container Registry, tagged with `latest` and the commit id.
-2. `deploy` runs only if the build passed. It deploys the new image to Kubernetes and checks the app over HTTPS.
+I don't have a cloud cluster, so the deploy runs on a minikube cluster inside the GitHub runner. It is gone once the job finishes.
 
-I don't have a cloud cluster, so the deploy job starts a minikube cluster on the GitHub runner. That cluster is deleted when the job ends. For a permanent cluster, the minikube step would be replaced with that cluster's login.
+## Scripts
 
-## Problem statement 2
+For the second problem I did the system health check and the application health check.
 
-I picked the system health script and the application health checker.
-
-System health (Linux only). It checks CPU, memory, disk and number of processes. Alerts are printed and also saved in `system_health.log`.
+`system_health.sh` looks at CPU, memory, disk and the number of processes. If something goes over its limit, it prints an alert and saves it in `system_health.log`. It only works on Linux.
 
 ```
 ./scripts/system_health.sh
 CPU_LIMIT=50 ./scripts/system_health.sh
 ```
 
-Application health. 2xx and 3xx status codes mean UP, anything else or no response means DOWN.
+`app_health.py` opens a URL and says UP or DOWN based on the status code. With `--interval` it keeps checking and shows the uptime.
 
 ```
 python3 scripts/app_health.py http://localhost:4499
-python3 scripts/app_health.py https://wisecow.local:8443 --insecure --interval 10
+python3 scripts/app_health.py http://localhost:4499 --interval 10
 ```
-
-With `--interval` it keeps checking and shows the uptime percentage. The second command needs `127.0.0.1 wisecow.local` in `/etc/hosts`.

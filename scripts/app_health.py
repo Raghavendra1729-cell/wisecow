@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""Checks if an application is up or down using its HTTP status code.
-
-Usage: python3 app_health.py <url> [--interval SECONDS] [--insecure]
-"""
 import argparse
 import http.client
 import ssl
@@ -13,7 +9,6 @@ import urllib.request
 
 
 def check(url, context):
-    """Returns (is_up, reason). 2xx and 3xx codes count as up."""
     try:
         with urllib.request.urlopen(url, timeout=5, context=context) as res:
             return True, f"status {res.status}"
