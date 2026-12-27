@@ -31,6 +31,8 @@ kubectl apply -f k8s/
 kubectl get pods
 ```
 
+If the ingress gives a webhook error, it is still starting. Wait a few seconds and run `kubectl apply -f k8s/` again.
+
 To open it over HTTPS on Mac, keep this running in one terminal:
 
 ```
