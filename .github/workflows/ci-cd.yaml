@@ -51,7 +51,8 @@ jobs:
           kubectl wait -n ingress-nginx --for=condition=available deployment/ingress-nginx-controller --timeout=180s
           ./scripts/create-tls-secret.sh
           sed -i "s|wisecow:latest|wisecow:${{ github.sha }}|" k8s/deployment.yaml
-          kubectl apply -f k8s/
+          # the ingress webhook can take a few seconds to start, so try again if it fails
+          for i in 1 2 3 4 5; do kubectl apply -f k8s/ && break; sleep 5; done
           kubectl rollout status deployment/wisecow --timeout=180s
 
       - name: Check the app over HTTPS
